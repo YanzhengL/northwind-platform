@@ -21,6 +21,14 @@ module "eks" {
 
   cluster_name = local.cluster_name
 
+  # Committed, not in tfvars, so an upgrade is a reviewed PR diff. Newest in standard support
+  # on 2026-12-04 (until 2027-12-01); re-check before that date.
+  kubernetes_version = "1.37"
+
+  private_subnet_ids  = module.vpc.private_subnet_ids
+  public_access_cidrs = var.public_access_cidrs
+  kms_key_arn         = aws_kms_key.eks.arn
+
   # Committed, not in tfvars: a design choice reviewed in PRs. Clusters live for one session.
   log_retention_days = 3
 }

@@ -60,3 +60,10 @@ variable "single_nat_gateway" {
   description = "true for one NAT gateway shared by all AZs, false for one per AZ."
   type        = bool
 }
+
+# No default: a missing value must fail, not fall back to an endpoint open to the internet.
+variable "public_access_cidrs" {
+  description = "CIDRs allowed to reach the EKS public API endpoint: the operator's current public IP as a /32."
+  type        = list(string)
+  sensitive   = true # A personal IP: keep it out of plan output and logs.
+}

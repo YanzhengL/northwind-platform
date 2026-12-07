@@ -19,3 +19,48 @@ variable "log_retention_days" {
     error_message = "log_retention_days must be a value CloudWatch Logs accepts, e.g. 1, 3, 7 or 30."
   }
 }
+
+variable "kubernetes_version" {
+  description = "Kubernetes minor version for the control plane, e.g. 1.37. Pick one in standard support."
+  type        = string
+
+  # EKS takes a minor version only; a patch version (1.37.2) would fail at apply, so catch it at plan.
+  validation {
+    condition     = can(regex("^1\\.[0-9]+$", var.kubernetes_version))
+    error_message = "kubernetes_version must be a minor version such as 1.37, without a patch number."
+  }
+}
+
+variable "private_subnet_ids" {
+  description = "Private subnet IDs for the control plane ENIs and the nodes. Nodes are never in public subnets."
+  type        = list(string)
+
+  # EKS rejects a cluster whose subnets don't span at least two AZs.
+  validation {
+    condition     = length(var.private_subnet_ids) >= 2
+    error_message = "private_subnet_ids needs at least two subnets, in different AZs."
+  }
+}
+
+variable "public_access_cidrs" {
+  description = "CIDRs allowed to reach the public API endpoint, e.g. the operator's current IP as a /32."
+  type        = list(string)
+  sensitive   = true # A personal IP: keep it out of plan output and CI logs.
+
+  # An empty list makes EKS fall back to 0.0.0.0/0, so an omitted value would silently open the endpoint.
+  validation {
+    condition     = length(var.public_access_cidrs) > 0 && alltrue([for c in var.public_access_cidrs : can(cidrhost(c, 0)) && c != "0.0.0.0/0"])
+    error_message = "public_access_cidrs needs at least one valid CIDR, and 0.0.0.0/0 is not allowed."
+  }
+}
+
+variable "kms_key_arn" {
+  description = "ARN of the KMS key that envelope-encrypts Kubernetes Secrets. The caller owns its lifecycle (ADR 0050)."
+  type        = string
+
+  # EKS needs the full ARN, not a key ID or alias; changing it later forces a new cluster, so fail early.
+  validation {
+    condition     = can(regex("^arn:aws[a-z-]*:kms:[a-z0-9-]+:[0-9]{12}:key/", var.kms_key_arn))
+    error_message = "kms_key_arn must be a KMS key ARN (arn:aws:kms:<region>:<account>:key/<id>), not an alias."
+  }
+}
