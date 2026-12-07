@@ -15,6 +15,13 @@ module "vpc" {
   cluster_name = local.cluster_name
 }
 
+# Looked up, not hard-coded: IAM Identity Center generates the role's hash suffix, and it changes
+# if the permission set is re-provisioned.
+data "aws_iam_roles" "admin" {
+  name_regex  = "AWSReservedSSO_NwAdmin_.*"
+  path_prefix = "/aws-reserved/sso.amazonaws.com/"
+}
+
 # Same stack as the VPC, so `make down` destroys the cluster with the network (ADR 0050).
 module "eks" {
   source = "../../modules/eks"
@@ -28,6 +35,10 @@ module "eks" {
   private_subnet_ids  = module.vpc.private_subnet_ids
   public_access_cidrs = var.public_access_cidrs
   kms_key_arn         = aws_kms_key.eks.arn
+
+  # one(): two matching roles fail the plan instead of one being picked silently. The ARN keeps its
+  # path: access entries accept it (only aws-auth didn't).
+  admin_principal_arn = one(data.aws_iam_roles.admin.arns)
 
   # Committed, not in tfvars: a design choice reviewed in PRs. Clusters live for one session.
   log_retention_days = 3

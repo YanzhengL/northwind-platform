@@ -64,3 +64,14 @@ variable "kms_key_arn" {
     error_message = "kms_key_arn must be a KMS key ARN (arn:aws:kms:<region>:<account>:key/<id>), not an alias."
   }
 }
+
+variable "admin_principal_arn" {
+  description = "IAM role ARN (with its path, if any) that gets cluster-admin through an access entry, e.g. the operator's SSO admin role."
+  type        = string
+
+  # Also catches null: the caller's one() returns null when no SSO role matches, and the plan should say so here.
+  validation {
+    condition     = can(regex("^arn:aws[a-z-]*:iam::[0-9]{12}:role/", var.admin_principal_arn))
+    error_message = "admin_principal_arn must be an IAM role ARN (arn:aws:iam::<account>:role/...). Null means no SSO admin role was found in the account."
+  }
+}
