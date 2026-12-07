@@ -40,6 +40,14 @@ module "eks" {
   # path: access entries accept it (only aws-auth didn't).
   admin_principal_arn = one(data.aws_iam_roles.admin.arns)
 
+  # Defaults for Kubernetes 1.37 on 2026-12-07 (aws eks describe-addon-versions). Bump them with the cluster version.
+  addon_versions = {
+    vpc_cni            = "v1.22.4-eksbuild.14"
+    kube_proxy         = "v1.37.0-eksbuild.39"
+    coredns            = "v1.14.7-eksbuild.35"
+    pod_identity_agent = "v1.4.1-eksbuild.3"
+  }
+
   # Committed, not in tfvars: a design choice reviewed in PRs. Clusters live for one session.
   log_retention_days = 3
 }

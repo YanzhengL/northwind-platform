@@ -75,3 +75,19 @@ variable "admin_principal_arn" {
     error_message = "admin_principal_arn must be an IAM role ARN (arn:aws:iam::<account>:role/...). Null means no SSO admin role was found in the account."
   }
 }
+
+variable "addon_versions" {
+  description = "Pinned versions of the EKS managed add-ons, e.g. v1.22.4-eksbuild.14. Look up the default for the cluster's Kubernetes version with aws eks describe-addon-versions."
+  type = object({
+    vpc_cni            = string
+    kube_proxy         = string
+    coredns            = string
+    pod_identity_agent = string
+  })
+
+  # A typo in a pinned version fails at apply after the cluster exists; the eksbuild suffix is easy to drop.
+  validation {
+    condition     = alltrue([for v in values(var.addon_versions) : can(regex("^v[0-9]+\\.[0-9]+\\.[0-9]+-eksbuild\\.[0-9]+$", v))])
+    error_message = "Each add-on version must look like v1.22.4-eksbuild.14."
+  }
+}
