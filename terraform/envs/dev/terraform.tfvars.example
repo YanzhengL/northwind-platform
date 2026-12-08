@@ -39,3 +39,10 @@ vpc_cidr = "10.0.0.0/16"
 
 # One NAT gateway (about $0.055/h with its public IP); false creates one per AZ, at three times the cost.
 single_nat_gateway = true
+
+# ---------- Cluster (ADR 0050) ----------
+
+# Your current public IP as a /32, for the EKS public endpoint. Find it with:
+#   curl -s https://checkip.amazonaws.com
+# 203.0.113.0/24 is a documentation range: it matches no real client, so an unedited copy locks everyone out.
+public_access_cidrs = ["203.0.113.10/32"]

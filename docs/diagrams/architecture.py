@@ -18,6 +18,7 @@ from pathlib import Path
 
 from diagrams import Cluster, Diagram, Edge
 from diagrams.aws.compute import (
+    EC2,
     EC2ContainerRegistry,
     EC2SpotInstance,
     ElasticKubernetesService,
@@ -138,6 +139,8 @@ def detailed() -> None:
 
                     with Cluster("EKS cluster", graph_attr=CLUSTER):
                         eks = ElasticKubernetesService("EKS\ncontrol plane")
+                        # Fixed on-demand group for add-ons and Karpenter's controller; never spot.
+                        system = EC2("System nodes\n2 x t3.medium\n(on-demand)")
                         nodes = EC2SpotInstance("Karpenter\nspot nodes")
                         argo = Argocd("Argo CD\napp-of-apps")
 
@@ -182,7 +185,10 @@ def detailed() -> None:
         orders >> data() >> ddb
         orders >> data("publish") >> sqs
         sqs >> data("consume") >> worker
+        eks >> control() >> system
         eks >> control() >> nodes
+        # Secrets are envelope-encrypted with the per-session key (ADR 0050).
+        eks >> control("Secrets") >> kms
         # Only layers are in S3; the ECR API and auth calls still use NAT.
         ecr >> control("image layers") >> vpce
         orders >> control("AWS creds") >> podid
