@@ -48,6 +48,13 @@ module "eks" {
     pod_identity_agent = "v1.4.1-eksbuild.3"
   }
 
+  # Two small on-demand nodes for add-ons and, from Day 6, Karpenter's controller: about $0.09/h.
+  system_nodes = {
+    instance_types = ["t3.medium"]
+    size           = 2
+    disk_size_gib  = 20
+  }
+
   # Committed, not in tfvars: a design choice reviewed in PRs. Clusters live for one session.
   log_retention_days = 3
 }

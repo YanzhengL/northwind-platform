@@ -22,3 +22,8 @@ output "cluster_security_group_id" {
   description = "Security group EKS creates for the control plane and managed nodes."
   value       = aws_eks_cluster.this.vpc_config[0].cluster_security_group_id
 }
+
+output "node_role_arn" {
+  description = "IAM role of the system nodes. Exposed for Day 6: a Karpenter EC2NodeClass needs a node role."
+  value       = aws_iam_role.node.arn
+}

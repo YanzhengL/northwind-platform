@@ -91,3 +91,24 @@ variable "addon_versions" {
     error_message = "Each add-on version must look like v1.22.4-eksbuild.14."
   }
 }
+
+variable "system_nodes" {
+  description = "Size of the always-on system node group (cluster add-ons, and Karpenter's controller from Day 6)."
+  type = object({
+    instance_types = list(string)
+    size           = number # min = max = desired: a fixed size, nothing autoscales this group.
+    disk_size_gib  = number
+  })
+
+  # Two nodes so the system pods survive one node being replaced (update_config replaces one at a time).
+  validation {
+    condition     = var.system_nodes.size >= 2
+    error_message = "system_nodes.size must be at least 2."
+  }
+
+  # The EKS AL2023 AMI's root snapshot is 20 GiB; a smaller volume fails at launch, after the cluster exists.
+  validation {
+    condition     = var.system_nodes.disk_size_gib >= 20
+    error_message = "system_nodes.disk_size_gib must be at least 20."
+  }
+}
