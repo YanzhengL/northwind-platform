@@ -122,6 +122,8 @@ jobs:
           # Every stack must be listed here, or it is silently never planned (ADR 0030).
           # Exception: envs/* get static checks only; CI has no member-account credentials
           # until ADR 0061 (Day 6). Their local plan summary goes in the PR (ADR 0040).
+          # envs/dev-k8s stays out for good, even after that: its plan must reach the cluster, but the
+          # API endpoint only allows the operator's IP and CI has no access entry (ADR 0050).
           all_stacks=(bootstrap org)
           # bootstrap owns the roles CI runs as, so CI plans it but never applies it.
           no_apply=(bootstrap)

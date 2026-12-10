@@ -5,12 +5,13 @@ Multi-account AWS, Terraform, EKS, Argo CD GitOps, keyless CI/CD and SLO-based a
 validated with five incident drills.
 
 > 🚧 **Status:** `v0.1-foundation` done: AWS Organization, SCPs, and keyless Terraform CI.
-> Week 2 in progress: DNS and the dev VPC are built, EKS is next. See the [roadmap](#roadmap) for progress.
+> Week 2 in progress: DNS, the dev VPC and the EKS cluster are built, Karpenter is next. See the [roadmap](#roadmap) for progress.
 
 ![Architecture](docs/diagrams/architecture.png)
 
 <sub>Target architecture. Built so far: the AWS Organization, the bootstrap (state and OIDC roles),
-the delivery pipeline, the DNS zones and dev certificate, and the dev VPC. Generated from code:
+the delivery pipeline, the DNS zones and dev certificate, the dev VPC, and the EKS cluster with the
+AWS Load Balancer Controller. Generated from code:
 [`docs/diagrams/architecture.py`](docs/diagrams/architecture.py) · `make diagram`</sub>
 
 ---
@@ -36,10 +37,10 @@ self-service golden paths, so teams ship safely without waiting on a platform en
 
 | Skill | Where to look | Status |
 | --- | --- | --- |
-| AWS core: VPC, IAM, EKS, DynamoDB, SQS, KMS, Route 53 | IAM: [`terraform/bootstrap/`](terraform/bootstrap/), [`terraform/org/`](terraform/org/) · Route 53: [`terraform/modules/dns/`](terraform/modules/dns/) ([certificate issued](docs/evidence/2026-11-23-acm-cert-issued.png)) · VPC: [`terraform/modules/vpc/`](terraform/modules/vpc/) ([resource map](docs/evidence/2026-11-24-vpc-resource-map.png)) · the rest: `terraform/modules/`, `terraform/envs/` | ✅ IAM, Route 53, VPC · 🗓 Weeks 2–4 |
-| Infrastructure as Code (Terraform) | S3 remote state with native locking, pinned providers with lockfile hashes, imported console resources · [`modules/`](terraform/modules/) called from [`envs/`](terraform/envs/) | ✅ state, pins, imports, DNS and VPC modules · 🗓 EKS (Week 2), tenant (Week 3) |
+| AWS core: VPC, IAM, EKS, DynamoDB, SQS, KMS, Route 53 | IAM: [`terraform/bootstrap/`](terraform/bootstrap/), [`terraform/org/`](terraform/org/) · Route 53: [`terraform/modules/dns/`](terraform/modules/dns/) ([certificate issued](docs/evidence/2026-11-23-acm-cert-issued.png)) · VPC: [`terraform/modules/vpc/`](terraform/modules/vpc/) ([resource map](docs/evidence/2026-11-24-vpc-resource-map.png)) · EKS, KMS: [`terraform/modules/eks/`](terraform/modules/eks/), [`terraform/envs/dev/`](terraform/envs/dev/) · the rest: `terraform/modules/`, `terraform/envs/` | ✅ IAM, Route 53, VPC, EKS, KMS · 🗓 DynamoDB, SQS (Weeks 2–4) |
+| Infrastructure as Code (Terraform) | S3 remote state with native locking, pinned providers with lockfile hashes, imported console resources · [`modules/`](terraform/modules/) called from [`envs/`](terraform/envs/) | ✅ state, pins, imports, DNS, VPC and EKS modules · 🗓 tenant (Week 3) |
 | Multi-account governance | [`terraform/org/`](terraform/org/) — Organizations, deny-list SCPs, region lock, org CloudTrail, budget ([region deny](docs/evidence/2026-10-29-scp-region-deny.png), [trail event](docs/evidence/2026-10-29-cloudtrail-scp-deny-event.png)) | ✅ |
-| Kubernetes on EKS | Karpenter (spot), LB controller, Pod Identity | 🗓 Week 2 |
+| Kubernetes on EKS | [`terraform/modules/eks/`](terraform/modules/eks/) — access entries, Pod Identity, KMS-encrypted Secrets ([ADR 0050](docs/adr/0050-eks-module-approach.md), [0051](docs/adr/0051-vpc-cni-credentials-via-pod-identity.md)) · LB controller: [`envs/dev-k8s/`](terraform/envs/dev-k8s/) · Karpenter (spot) | ✅ cluster, LB controller · 🗓 Karpenter (Week 2) |
 | CI/CD (GitHub Actions) | [`ci.yml`](.github/workflows/ci.yml) — OIDC with no stored keys, plan on PR, approval-gated apply on merge ([OIDC apply log](docs/evidence/2026-11-16-apply-oidc-role.png), [PR plan](docs/evidence/2026-11-10-pr-plan-infracost.png), [push to `main` rejected](docs/evidence/2026-11-09-protect-main-push-rejected.png)) | ✅ |
 | GitOps (Argo CD) | `gitops/` — app-of-apps, promotion by PR, rollback by `git revert` | 🗓 Week 3 |
 | Self-service platform | `teams/` + `terraform/modules/tenant/` | 🗓 Week 3 |

@@ -32,6 +32,15 @@ _Expand each section as the milestone lands._
 - Created by `make up` and destroyed by `make down` every session; DNS is in a separate long-lived
   stack ([ADR 0041](adr/0041-delegated-dns-subzone-per-account.md)).
 
+### Layer 3: EKS cluster (`terraform/modules/eks`)
+- Two stacks with separate state: `envs/dev` holds every AWS resource, and `envs/dev-k8s` holds only Helm
+  releases, because planning those needs a reachable cluster and CI has none ([ADR 0050](adr/0050-eks-module-approach.md)).
+- Humans get in through one access entry for the SSO admin role; there is no `aws-auth` ConfigMap. Pods get AWS
+  credentials through Pod Identity, and an IMDS hop limit of 1 keeps ordinary pods off the node role
+  ([ADR 0051](adr/0051-vpc-cni-credentials-via-pod-identity.md)).
+- The AWS Load Balancer Controller creates ALBs from Ingresses, outside Terraform. `make down` therefore
+  refuses to run while an Ingress or `LoadBalancer` Service exists. Karpenter is next.
+
 ### Delivery
 - One `ci.yml` pipeline: static checks with no credentials, then plan on the PR, then apply after
   merge and approval, all through OIDC ([ADR 0030](adr/0030-ci-workflow-layout.md)–[0036](adr/0036-immutable-oidc-subject-claims.md), [0012](adr/0012-gha-apply-trust.md)).
